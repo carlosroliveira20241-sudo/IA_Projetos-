@@ -12,29 +12,50 @@
  */
 function calcularPainelDaPessoa(nome, dadosDoFormulario, dados) {
 
-  // vou pegar o nome do membro e pegar os dados associados a esse membro
-  var nomeMembroNormalizado = normalizarNome(nome);
-  var membro                = dados[nomeMembroNormalizado];
+  // ── 1) Resolve a pessoa no Cadastro com matching flexível
+  // Aceita variações tipo "Anna Júlia" ↔ "Anna Júlia Mendes" (substring em
+  // qualquer direção). Se for ambíguo, encontrarChaveFuzzy devolve null.
+  var chaveCadastro = encontrarChaveFuzzy(nome, dados);
 
-  if (!membro) {
-    throw new Error(
-      'Pessoa "' + nome + '" não encontrada no Cadastro. ' +
-      'Use Validar Consistência para listar divergências de nome.'
-    );
+  if (!chaveCadastro) {
+    // Não achou nem por match exato, nem por substring única. Registra aviso
+    // detalhado no log e devolve null — o caller pula essa pessoa sem parar
+    // a execução. Se a normalização bateu com mais de uma pessoa, mostra os
+    // candidatos pra ajudar a identificar o que ajustar no cadastro.
+    var alvo = normalizarNome(nome);
+    var ambiguidades = Object.keys(dados).filter(function(c) {
+      return c.indexOf(alvo) !== -1 || alvo.indexOf(c) !== -1;
+    }).map(function(c) { return dados[c].nome; });
+
+    var dica = ambiguidades.length > 1
+      ? ' Ambíguo no Cadastro — candidatos: ' + ambiguidades.join(', ') + '.'
+      : ' Use Validar Consistência para listar divergências de nome.';
+
+    log('AVISO: pessoa "' + nome + '" não encontrada no Cadastro — pulando.' + dica, 'WARN');
+    return null;
   }
 
-  var funcao = dadosDoFormulario.indiceDeFuncao[nomeMembroNormalizado] || membro.funcao;
+  var membro = dados[chaveCadastro];
+
+  // ── 2) Resolve a pessoa no Form (pode ter grafia diferente do Cadastro)
+  // Tenta primeiro pelo nome buscado; se não achar, tenta pelo nome do Cadastro.
+  var chaveForm = encontrarChaveFuzzy(nome, dadosDoFormulario.indiceDeNotas) ||
+                  encontrarChaveFuzzy(membro.nome, dadosDoFormulario.indiceDeNotas) ||
+                  encontrarChaveFuzzy(nome, dadosDoFormulario.indiceDeFeedback) ||
+                  encontrarChaveFuzzy(membro.nome, dadosDoFormulario.indiceDeFeedback);
+
+  var funcao = (chaveForm && dadosDoFormulario.indiceDeFuncao[chaveForm]) || membro.funcao;
 
   var competencias = funcao === 'Gerente' ? COMPETENCIAS_GERENTE : COMPETENCIAS_CONSULTOR;
 
-  // ── Acumular notas por competência, basicamente vou contar quantas vezes aquela pessoa foi dada uma nota em uma competência e somar tbm, pra dps calcular médias
+  // ── Acumular notas por competência
   var acumulador = {}; // { nomeCompetenciaNormalizada: { soma, quantidade } }
   competencias.forEach(function(nomeCompetencia) {
     acumulador[normalizarNome(nomeCompetencia)] = { soma: 0, quantidade: 0 };
   });
 
   // puxando o índice na planilha da nota X daquela pessoa
-  var indiceDeNotasDaPessoa = dadosDoFormulario.indiceDeNotas[nomeMembroNormalizado] || {};
+  var indiceDeNotasDaPessoa = (chaveForm && dadosDoFormulario.indiceDeNotas[chaveForm]) || {};
 
   // agora que eu já peguei os índices e os nomes dos membros e das notas eu vou pegar todas as somas e quantidades de vez
   dadosDoFormulario.linhas.forEach(function(linha) {
@@ -80,7 +101,7 @@ function calcularPainelDaPessoa(nome, dadosDoFormulario, dados) {
   // feedbacks textuais passados pelo membros que respondem a AD
 
   var feedbacksDosMembros = []
-  var colunasDeFeedback = dadosDoFormulario.indiceDeFeedback[nomeMembroNormalizado] || []
+  var colunasDeFeedback = (chaveForm && dadosDoFormulario.indiceDeFeedback[chaveForm]) || []
 
   // ele vai pegar linhas dos dados do formulário, e nesses dados ele vai pegar as linhas das colunas de feedback e vai colocar tudo em uma array de feedbacks que ele vai retornar no final, pra que todos os feedbacks fiquem juntos e o computador separe no final de acordo com o membro
 

@@ -61,22 +61,35 @@ var COMPETENCIAS_GERENTE = [
   'Pensamento Estratégico e Holístico'
 ];
 
-// ── Mapeamento de células: Consultor (notas col D, feedback IA col B) -- são as células relacionadas ao consultor
-var CELULAS_NOTAS_CONSULTOR      = ['D7','D11','D15','D19','D23','D27','D31','D35']; // média de cada uma das competências
-var CELULA_MEDIA_CONSULTOR     = 'D39'; //media geral
-var CELULA_FEEDBACK_IA_CONSULTOR = 'B39'; // Parte 2
+// ── Mapeamento de células: Consultor (notas col D, feedback IA col B)
+var CELULAS_NOTAS_CONSULTOR    = ['D7','D11','D15','D19','D23','D27','D31','D35']; // média de cada uma das competências
+var CELULA_MEDIA_CONSULTOR     = 'D61'; // média geral
 
-var CELULA_NOME_CONSULTOR   = 'B1';
+var CELULA_NOME_CONSULTOR   = 'C1';
 var CELULA_FUNCAO_CONSULTOR = 'C2';
 var CELULA_CICLO_CONSULTOR  = 'C3';
 var CELULA_COORD_CONSULTOR  = 'C4';
 
-// ── Mapeamento de células: Gerente (notas col C, feedback IA col A), são as células relacionadas ao gerente
-var CELULAS_NOTAS_GERENTE      = ['C7','C11','C15','C19','C23','C27','C31','C35','C39','C43','C47']; // cada uma
-var CELULA_MEDIA_GERENTE     = 'C51'; // geral
-var CELULA_FEEDBACK_IA_GERENTE = 'A51'; // Parte 2
+// ── Mapeamento de células: Gerente (notas col C, feedback IA col A)
+var CELULAS_NOTAS_GERENTE    = ['C7','C11','C15','C19','C23','C27','C31','C35','C39','C43','C47']; // cada uma
+var CELULA_MEDIA_GERENTE     = 'C73'; // geral
 
-var CELULA_NOME_GERENTE   = 'A1';
+var CELULA_NOME_GERENTE   = 'B1';
 var CELULA_FUNCAO_GERENTE = 'B2';
 var CELULA_CICLO_GERENTE  = 'B3';
 var CELULA_COORD_GERENTE  = 'B4';
+
+// ── Células de TEXTO da IA por competência (paralelas às de notas)
+var CELULAS_TEXTO_IA_CONSULTOR     = ['B7','B11','B15','B19','B23','B27','B31','B35'];
+var CELULA_TEXTO_SINTESE_CONSULTOR = 'B61';
+
+var CELULAS_TEXTO_IA_GERENTE       = ['A7','A11','A15','A19','A23','A27','A31','A35','A39','A43','A47'];
+var CELULA_TEXTO_SINTESE_GERENTE   = 'A73';
+
+//──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// ── Configuração da IA (Gemini)
+// A chave fica guardada em Script Properties (Projeto → Configurações do projeto → Propriedades de script)
+// Setar com a chave "GEMINI_API_KEY" antes de rodar.
+var GEMINI_API_KEY = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+var MODELO_GEMINI  = 'gemini-2.5-flash';
+//──────────────────────────────────────────────────────────────────────────────────────────────────────────────

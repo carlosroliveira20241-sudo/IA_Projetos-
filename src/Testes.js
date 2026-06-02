@@ -58,3 +58,34 @@ function testeCalcularPainel(){
 
   Logger.log('OK — painel de ' + painel.pessoa + ' gravado.')
 }
+
+// Lista todas as abas do cadastro com nome entre aspas e tamanho em
+// caracteres — pra você ver espaço escondido, NBSP, caractere invisível, etc.
+// Roda no editor do Apps Script via "Executar".
+function testeListarAbasDoCadastro() {
+  var ss = SpreadsheetApp.openById(ID_PLANILHA_PROJETOS_E_EQUIPES);
+  var esperados = COORDENACOES.map(function(coord) {
+    return NOME_DAS_ABAS_DE_PROJETOS_E_EQUIPES.replace('[Coordenação]', coord);
+  });
+
+  // Codepoints de cada char de uma string — útil pra ver NBSP, espaço fino, etc.
+  function dumpCodepoints(s) {
+    var partes = [];
+    for (var i = 0; i < s.length; i++) {
+      partes.push(s.charCodeAt(i).toString(16));
+    }
+    return partes.join(' ');
+  }
+
+  Logger.log('--- Abas existentes na planilha de cadastro ---');
+  ss.getSheets().forEach(function(aba) {
+    var nome = aba.getName();
+    var bate = esperados.indexOf(nome) !== -1;
+    Logger.log('[' + (bate ? 'OK ' : '   ') + '] "' + nome + '" (len=' + nome.length + ')  hex: ' + dumpCodepoints(nome));
+  });
+
+  Logger.log('--- Nomes que o script PROCURA (precisam bater 100%) ---');
+  esperados.forEach(function(nomeEsperado) {
+    Logger.log('"' + nomeEsperado + '" (len=' + nomeEsperado.length + ')  hex: ' + dumpCodepoints(nomeEsperado));
+  });
+}
