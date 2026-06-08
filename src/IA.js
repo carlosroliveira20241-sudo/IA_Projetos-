@@ -29,6 +29,7 @@ function gerarTextosIA(painel) {
     ? painel.feedbacks.map(function(f, i) { return (i + 1) + '. ' + f; }).join('\n')
     : 'Nenhum feedback escrito recebido.';
 
+
   // ── Monta a estrutura JSON esperada (uma chave por competência)
   var estruturaCompetencias = competencias.map(function(nomeCompetencia) {
     return '    "' + nomeCompetencia + '": "..."';
@@ -62,7 +63,7 @@ function gerarTextosIA(painel) {
     '  "sintese": "..."\n' +
     '}';
 
-  // DEBUG — mostra o prompt completo enviado à IA
+    // DEBUG — mostra o prompt completo enviado à IA
   Logger.log('===== PROMPT COMPLETO =====');
   Logger.log(prompt);
 
@@ -91,6 +92,13 @@ function gerarTextosIA(painel) {
 
 /*
  * Faz a chamada HTTP ao Gemini e devolve o JSON já parseado.
+ * Lança erro com mensagem clara se algo der errado.
+ *
+ * @param {string} prompt — texto do prompt
+ * @returns {Object} JSON parseado da resposta do modelo
+ */
+/*
+ * Faz a chamada HTTP ao Gemini e devolve o JSON já parseado.
  * Tenta novamente automaticamente em caso de erro temporário (503/429).
  *
  * @param {string} prompt — texto do prompt
@@ -116,48 +124,27 @@ function chamarGeminiAPI(prompt) {
     muteHttpExceptions: true
   };
 
-  var maxTentativas503 = 4;     // 503 = sobrecarga do servidor — vale tentar várias vezes
+  var maxTentativas = 5;
   var corpoCru = '';
   var codigoHttp = 0;
-  var tentativa503 = 0;
 
-  // Loop simples — sai por break em sucesso, ou por throw em falha definitiva.
-  while (true) {
+  for (var tentativa = 1; tentativa <= maxTentativas; tentativa++) {
     var resposta = UrlFetchApp.fetch(url, opcoes);
     codigoHttp   = resposta.getResponseCode();
     corpoCru     = resposta.getContentText();
 
+    // Sucesso — sai do loop
     if (codigoHttp === 200) break;
 
-    // 429 = rate limit. A janela de cota por minuto do Gemini é de 60s,
-    // então esperamos 35s uma vez. Se persistir, é cota DIÁRIA esgotada
-    // (não adianta esperar mais — lance erro tipado pra atualizarTodos
-    // abortar o lote inteiro em vez de retry infinito).
-    if (codigoHttp === 429) {
-      // Marca a chamada como "rate-limited" pra atualizarTodos detectar
-      log('IA HTTP 429 (rate limit). Aguardando 35s para janela de cota resetar...');
-      Utilities.sleep(35000);
-      var respostaRetry = UrlFetchApp.fetch(url, opcoes);
-      codigoHttp = respostaRetry.getResponseCode();
-      corpoCru   = respostaRetry.getContentText();
-      if (codigoHttp === 200) break;
-      // Ainda 429 — provável cota diária. Aborta com erro RATE_LIMIT.
-      throw new Error('RATE_LIMIT: cota da API Gemini esgotada (HTTP 429 mesmo após esperar). ' +
-                      'Pode ser limite por minuto (espere uns minutos) ou cota diária ' +
-                      '(1500 chamadas/dia no free tier do gemini-2.5-flash-lite). ' +
-                      'Verifique em https://ai.google.dev/gemini-api/docs/rate-limits e tente mais tarde.');
-    }
-
-    // 503 = sobrecarga temporária do Gemini. Backoff exponencial curto.
-    if (codigoHttp === 503 && tentativa503 < maxTentativas503) {
-      tentativa503++;
-      var esperaMs = tentativa503 * 8000;
-      log('IA HTTP 503 (tentativa ' + tentativa503 + '/' + maxTentativas503 + '). Aguardando ' + (esperaMs / 1000) + 's...');
+    // Erros temporários (503 = sobrecarga, 429 = limite de requisições): espera e tenta de novo
+    if ((codigoHttp === 503 || codigoHttp === 429) && tentativa < maxTentativas) {
+      var esperaMs = tentativa * 8000; // espera crescente: 5s, depois 10s
+      log('IA HTTP ' + codigoHttp + ' (tentativa ' + tentativa + '/' + maxTentativas + '). Aguardando ' + (esperaMs / 1000) + 's...');
       Utilities.sleep(esperaMs);
       continue;
     }
 
-    // Outros HTTPs ou 503 exaurido — desiste.
+    // Outros erros (ou esgotou as tentativas) — desiste
     throw new Error('API Gemini retornou HTTP ' + codigoHttp + ': ' + corpoCru);
   }
 

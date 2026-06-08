@@ -18,20 +18,14 @@ function calcularPainelDaPessoa(nome, dadosDoFormulario, dados) {
   var chaveCadastro = encontrarChaveFuzzy(nome, dados);
 
   if (!chaveCadastro) {
-    // Não achou nem por match exato, nem por substring única. Registra aviso
-    // detalhado no log e devolve null — o caller pula essa pessoa sem parar
-    // a execução. Se a normalização bateu com mais de uma pessoa, mostra os
-    // candidatos pra ajudar a identificar o que ajustar no cadastro.
+    // Não achou nem por match exato, nem por substring única. Se a normalização
+    // bateu com mais de uma pessoa, deixa uma dica concreta no erro.
     var alvo = normalizarNome(nome);
     var ambiguidades = Object.keys(dados).filter(function(c) {
       return c.indexOf(alvo) !== -1 || alvo.indexOf(c) !== -1;
     }).map(function(c) { return dados[c].nome; });
 
-    var dica = ambiguidades.length > 1
-      ? ' Ambíguo no Cadastro — candidatos: ' + ambiguidades.join(', ') + '.'
-      : ' Use Validar Consistência para listar divergências de nome.';
-
-    log('AVISO: pessoa "' + nome + '" não encontrada no Cadastro — pulando.' + dica, 'WARN');
+    log('AVISO: pessoa "' + nome + '" não encontrada no Cadastro — pulando.', 'WARN');
     return null;
   }
 

@@ -12,6 +12,7 @@ var PALETA = {
 };
 
 // função que retorna a cor da paleta de cores da coordenação
+
 function CorDaCoordenacao(coord){
   return PALETA[coord] || PALETA['DEFAULT'];
 }

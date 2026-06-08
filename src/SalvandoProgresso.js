@@ -1,9 +1,5 @@
 // =============================================================
 // PontoDeSalvamento.gs — Sistema de retomada para lotes longos
-// Guarda em Script Properties quais pessoas já tiveram painel
-// gerado neste ciclo. Se o lote estourar o tempo máximo de
-// execução do Apps Script (6 min), agenda uma continuação via
-// trigger e retoma de onde parou.
 // =============================================================
 
 var CHAVES_PONTO_DE_SALVAMENTO = {
@@ -17,7 +13,6 @@ var CHAVES_PONTO_DE_SALVAMENTO = {
 var TEMPO_LIMITE_DE_EXECUCAO_MS = 5 * 60 * 1000;
 var FOLGA_DE_SEGURANCA_MS       = 30 * 1000;
 
-// Inicia um novo ponto de salvamento (zera a lista de processadas)
 function iniciarPontoDeSalvamento(totalDePessoas) {
   PropertiesService.getScriptProperties().setProperties({
     'LOTE_ATIVO':               'true',
@@ -28,13 +23,11 @@ function iniciarPontoDeSalvamento(totalDePessoas) {
   log('Ponto de salvamento iniciado. Total: ' + totalDePessoas + ' pessoas.');
 }
 
-// Existe um lote ativo?
 function loteEstaAtivo() {
   return PropertiesService.getScriptProperties()
     .getProperty(CHAVES_PONTO_DE_SALVAMENTO.ATIVO) === 'true';
 }
 
-// Devolve a lista (array) de pessoas já processadas no lote ativo
 function obterPessoasJaProcessadas() {
   var bruto = PropertiesService.getScriptProperties()
     .getProperty(CHAVES_PONTO_DE_SALVAMENTO.PESSOAS_PROCESSADAS);
@@ -42,7 +35,6 @@ function obterPessoasJaProcessadas() {
   try { return JSON.parse(bruto); } catch (e) { return []; }
 }
 
-// Adiciona uma pessoa à lista de processadas (idempotente)
 function marcarPessoaComoProcessada(nomeDaPessoa) {
   var listaDeProcessadas = obterPessoasJaProcessadas();
   if (listaDeProcessadas.indexOf(nomeDaPessoa) === -1) {
@@ -54,7 +46,6 @@ function marcarPessoaComoProcessada(nomeDaPessoa) {
   );
 }
 
-// Encerra o lote (apaga estado e remove triggers de continuação)
 function finalizarPontoDeSalvamento() {
   var propriedades = PropertiesService.getScriptProperties();
   propriedades.deleteProperty(CHAVES_PONTO_DE_SALVAMENTO.ATIVO);
@@ -65,13 +56,11 @@ function finalizarPontoDeSalvamento() {
   log('Ponto de salvamento finalizado e triggers removidos.');
 }
 
-// Ainda dá pra continuar o lote sem estourar o tempo?
 function aindaTemTempo(inicioDaExecucao) {
   var tempoDecorrido = Date.now() - inicioDaExecucao;
   return (TEMPO_LIMITE_DE_EXECUCAO_MS - tempoDecorrido) > FOLGA_DE_SEGURANCA_MS;
 }
 
-// Agenda uma continuação automática do lote daqui a 1 minuto
 function agendarContinuacaoDoLote() {
   removerTriggersDeContinuacao();
   ScriptApp.newTrigger('continuarLote')
@@ -81,7 +70,6 @@ function agendarContinuacaoDoLote() {
   log('Continuação agendada para daqui a 1 minuto.');
 }
 
-// Remove qualquer trigger que aponte pra continuarLote
 function removerTriggersDeContinuacao() {
   ScriptApp.getProjectTriggers().forEach(function(trigger) {
     if (trigger.getHandlerFunction() === 'continuarLote') {
@@ -90,7 +78,7 @@ function removerTriggersDeContinuacao() {
   });
 }
 
-// Chamada automaticamente pelo trigger time-based — só retoma se ainda houver lote ativo
+// Chamada automaticamente pelo trigger time-based
 function continuarLote() {
   log('Trigger disparou: retomando lote.');
   if (!loteEstaAtivo()) {
@@ -101,7 +89,6 @@ function continuarLote() {
   atualizarTodos();
 }
 
-// Status do lote (usado pelo menu de cancelamento)
 function obterStatusDoLote() {
   var propriedades = PropertiesService.getScriptProperties();
   if (propriedades.getProperty(CHAVES_PONTO_DE_SALVAMENTO.ATIVO) !== 'true') {
@@ -113,4 +100,107 @@ function obterStatusDoLote() {
     total:       parseInt(propriedades.getProperty(CHAVES_PONTO_DE_SALVAMENTO.TOTAL) || '0', 10),
     inicio:      new Date(parseInt(propriedades.getProperty(CHAVES_PONTO_DE_SALVAMENTO.INICIO) || '0', 10))
   };
+}
+
+// Validar consistência dos dados, ou seja, vai ver se os dados que tão na planilha e as respostas do formulário estão sincronzizadas
+
+function validarConsistencia(){
+  log('=== validar se as respostas batem ===')
+
+  var dados = lerDadosDosMembros()
+  var dadosDoFormulario = lerRespostasDoFormulario()
+
+  var nomesDoCadastroNormalizados = Object.keys(dados)
+  var nomesDoFormNormalizados = Object.keys(dadosDoFormulario.indiceDeNotas)
+
+  var somenteNoForm = nomesDoFormNormalizados.filter(function(nome){
+    return nomesDoCadastroNormalizados.indexOf(nome) === -1
+  })
+
+  var somenteNoCadastro = nomesDoCadastroNormalizados.filter(function(nome){
+    return nomesDoFormNormalizados.indexOf(nome) === -1;
+  })
+
+  var linhasDoRelatorio = ['=== Validação de Consistência ===']
+  // vai falar o que tem em um e não tem em outro
+
+  if(somenteNoForm.length === 0 && somenteNoCadastro.length === 0){
+    linhasDoRelatorio.push('Cadastro e forms em sincronia')
+  }else{
+    if (somenteNoForm.length) {
+      linhasDoRelatorio.push('\n No Form mas NÃO no Cadastro (' + somenteNoForm.length + '):');
+      somenteNoForm.forEach(function(nome) {
+        linhasDoRelatorio.push('  • ' + (dadosDoFormulario.nomeOriginal[nome] || nome));
+      });
+    }
+    if (somenteNoCadastro.length) {
+      linhasDoRelatorio.push('\n No Cadastro mas NÃO no Form (' + somenteNoCadastro.length + '):');
+      somenteNoCadastro.forEach(function(nome) {
+        linhasDoRelatorio.push('  • ' + dados[nome].nome + ' (' + dados[nome].coordenacao + ')');
+      });
+    }
+  }
+   var relatorio = linhasDoRelatorio.join('\n')
+   log(relatorio)
+
+   var ui = SpreadsheetApp.getUi()
+   if(relatorio.length < 1200){
+    ui.alert(relatorio)
+   }else{
+    ui.alert("Relatório completo gravado na aba 'Log' da planilha índice")
+   }
+}
+
+// utilitários de menu, basicamente são alguns caras que vão facilitar a sua vida
+
+function abrirPastaDePaineis(){
+  var propriedades = PropertiesService.getScriptProperties()
+  var idDaPasta = propriedades.getProperty('PASTA_PAINEIS_ID')
+
+
+  if(!idDaPasta){
+    SpreadsheetApp.getUi().alert('Pasta ainda não criada, gere ao menos um painel primeiro');
+    return
+  }
+
+  var linkDaPasta = 'https://drive.google.com/drive/folders/' + idDaPasta;
+
+  SpreadsheetApp.getUi().showModalDialog(
+    HtmlService.createHtmlOutput(
+      '<script>window.open("' + linkDaPasta + '","_blank");google.script.host.close();</script>'
+    ),
+    'Abrindo pasta...'
+  )
+}
+
+function limparLog(){
+  var spreadsheet = SpreadsheetApp.openById(ID_INDICE)
+  var abaDeLog = spreadsheet.getSheetByName(ABA_LOG)
+
+  if(!abaDeLog) return
+
+  abaDeLog.clearContents()
+  abaDeLog.appendRow(['Data/Hora', 'Mensagem'])
+  abaDeLog.getRange('A1:B1').setFontWeight('bold')
+}
+
+
+function cancelarLote() {
+  var ui = SpreadsheetApp.getUi();
+  var statusDoLote = obterStatusDoLote();
+  if (!statusDoLote.ativo) {
+    ui.alert('Nenhum lote ativo no momento.');
+    return;
+  }
+  var resposta = ui.alert(
+    'Cancelar lote?',
+    'Processadas até agora: ' + statusDoLote.processadas + ' / ' + statusDoLote.total + '\n\n' +
+    'Cancela o ponto de salvamento e os triggers de continuação.\n' +
+    'Painéis já gerados ficam intactos.',
+    ui.ButtonSet.YES_NO
+  );
+  if (resposta === ui.Button.YES) {
+    finalizarPontoDeSalvamento();
+    ui.alert('Lote cancelado.');
+  }
 }

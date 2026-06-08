@@ -14,6 +14,7 @@ function onOpen() {
     .addSeparator()
     .addItem('Validar consistência cadastro - Form', 'validarConsistencia')
     .addItem('Abrir pasta de painéis no drive', 'abrirPastaDePaineis')
+    .addItem('Reiniciar pasta de painéis (pasta nova + limpar índice)', 'reiniciarPastaDePaineis')
     .addSeparator()
     .addItem('Limpar log de mensagens', 'limparLog')
     .addToUi();
@@ -209,53 +210,6 @@ function cancelarLote() {
   }
 }
 
-// Validar consistência dos dados — vê se cadastro e Form estão sincronizados
-function validarConsistencia(){
-  log('=== validar se as respostas batem ===')
-
-  var dados = lerDadosDosMembros()
-  var dadosDoFormulario = lerRespostasDoFormulario()
-
-  var nomesDoCadastroNormalizados = Object.keys(dados)
-  var nomesDoFormNormalizados = Object.keys(dadosDoFormulario.indiceDeNotas)
-
-  var somenteNoForm = nomesDoFormNormalizados.filter(function(nome){
-    return nomesDoCadastroNormalizados.indexOf(nome) === -1
-  })
-
-  var somenteNoCadastro = nomesDoCadastroNormalizados.filter(function(nome){
-    return nomesDoFormNormalizados.indexOf(nome) === -1;
-  })
-
-  var linhasDoRelatorio = ['=== Validação de Consistência ===']
-
-  if(somenteNoForm.length === 0 && somenteNoCadastro.length === 0){
-    linhasDoRelatorio.push('Cadastro e forms em sincronia')
-  }else{
-    if (somenteNoForm.length) {
-      linhasDoRelatorio.push('\n No Form mas NÃO no Cadastro (' + somenteNoForm.length + '):');
-      somenteNoForm.forEach(function(nome) {
-        linhasDoRelatorio.push('  • ' + (dadosDoFormulario.nomeOriginal[nome] || nome));
-      });
-    }
-    if (somenteNoCadastro.length) {
-      linhasDoRelatorio.push('\n No Cadastro mas NÃO no Form (' + somenteNoCadastro.length + '):');
-      somenteNoCadastro.forEach(function(nome) {
-        linhasDoRelatorio.push('  • ' + dados[nome].nome + ' (' + dados[nome].coordenacao + ')');
-      });
-    }
-  }
-  var relatorio = linhasDoRelatorio.join('\n')
-  log(relatorio)
-
-  var ui = SpreadsheetApp.getUi()
-  if(relatorio.length < 1200){
-    ui.alert(relatorio)
-  }else{
-    ui.alert("Relatório completo gravado na aba 'Log' da planilha índice")
-  }
-}
-
 // Abre a pasta de painéis no Drive via modal
 function abrirPastaDePaineis(){
   var propriedades = PropertiesService.getScriptProperties()
@@ -276,6 +230,104 @@ function abrirPastaDePaineis(){
   )
 }
 
+// Cria uma pasta nova de painéis no raiz do Drive, aponta o script pra ela e
+// limpa as linhas de dados (L3+) das abas de coordenação da planilha-índice.
+// A pasta antiga e os arquivos dentro dela NÃO são tocados — quem quiser
+// limpa manualmente depois.
+function reiniciarPastaDePaineis() {
+  var ui = SpreadsheetApp.getUi();
+  var propriedades = PropertiesService.getScriptProperties();
+
+  // Aviso se houver lote em andamento — reiniciar no meio deixa o estado inconsistente
+  if (loteEstaAtivo()) {
+    var escolha = ui.alert(
+      'Lote em andamento',
+      'Há um lote "Atualizar TODOS" em andamento. Se reiniciar a pasta agora, ' +
+      'o que ele tentar processar daqui pra frente vai pra pasta nova, mas as pessoas ' +
+      'já marcadas como processadas não serão refeitas.\n\n' +
+      'Quer CANCELAR o lote atual antes de reiniciar?',
+      ui.ButtonSet.YES_NO_CANCEL
+    );
+    if (escolha === ui.Button.CANCEL) return;
+    if (escolha === ui.Button.YES) finalizarPontoDeSalvamento();
+  }
+
+  // Mostra qual é a pasta atual no aviso (se ainda existir)
+  var infoPastaAtual = '';
+  var idPastaAtual = propriedades.getProperty('PASTA_PAINEIS_ID');
+  if (idPastaAtual) {
+    try {
+      var pastaAtual = DriveApp.getFolderById(idPastaAtual);
+      infoPastaAtual = '\n\nPasta atual: "' + pastaAtual.getName() + '" — continua existindo ' +
+                       'no Drive (o script só deixa de usá-la). Mova/exclua manualmente quando quiser.';
+    } catch (e) {
+      infoPastaAtual = '\n\nO ID atual da pasta não está mais acessível no Drive.';
+    }
+  }
+
+  // Pede nome (com sugestão que inclui data/hora pra diferenciar da antiga)
+  var nomeSugerido = 'Painéis de Membros - AD ' + CICLO_ATUAL +
+                     ' (' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH-mm') + ')';
+  var respostaNome = ui.prompt(
+    'Reiniciar pasta de painéis',
+    'Cria uma pasta NOVA no raiz do seu Drive e limpa as linhas (L3+) das abas ' +
+    COORDENACOES.join(', ') + ' da planilha-índice. Título e cabeçalho ficam intactos.' +
+    infoPastaAtual + '\n\nNome da pasta nova (deixe em branco pra usar o sugerido):',
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (respostaNome.getSelectedButton() !== ui.Button.OK) return;
+
+  var nomePastaNova = respostaNome.getResponseText().trim() || nomeSugerido;
+
+  // Confirmação final
+  var confirmacao = ui.alert(
+    'Confirmar reinício',
+    'Vai:\n' +
+    '  1) Criar a pasta "' + nomePastaNova + '" no raiz do Meu Drive\n' +
+    '  2) Apontar o script pra essa pasta nova\n' +
+    '  3) Limpar as linhas (L3+) das abas ' + COORDENACOES.join(', ') + '\n\n' +
+    'A pasta antiga e seus arquivos NÃO serão excluídos automaticamente. Continuar?',
+    ui.ButtonSet.YES_NO
+  );
+  if (confirmacao !== ui.Button.YES) return;
+
+  try {
+    log('=== Reiniciando pasta de painéis ===');
+
+    var pastaNova = DriveApp.createFolder(nomePastaNova);
+    propriedades.setProperty('PASTA_PAINEIS_ID', pastaNova.getId());
+    log('Pasta nova criada: "' + nomePastaNova + '" (' + pastaNova.getId() + '). PASTA_PAINEIS_ID atualizado.');
+
+    var spreadsheet = SpreadsheetApp.openById(ID_INDICE);
+    var abasLimpas = 0;
+    COORDENACOES.forEach(function(coord) {
+      var aba = spreadsheet.getSheetByName(coord);
+      if (!aba) {
+        log('AVISO: aba "' + coord + '" não encontrada na planilha-índice. Pulando.');
+        return;
+      }
+      var ultimaLinha = aba.getLastRow();
+      if (ultimaLinha >= 3) {
+        aba.getRange(3, 1, ultimaLinha - 2, aba.getLastColumn()).clearContent();
+      }
+      abasLimpas++;
+    });
+    log('Linhas L3+ limpas em ' + abasLimpas + ' abas de coordenação.');
+
+    ui.alert(
+      '✅ Pasta reiniciada',
+      'Pasta nova: "' + nomePastaNova + '"\n' +
+      'Link: https://drive.google.com/drive/folders/' + pastaNova.getId() + '\n\n' +
+      'Próximos painéis criados/atualizados vão pra essa pasta. ' +
+      'A antiga pode ser movida pra lixeira manualmente quando quiser.',
+      ui.ButtonSet.OK
+    );
+  } catch (e) {
+    log('ERRO em reiniciarPastaDePaineis: ' + e.message, 'ERROR');
+    ui.alert('Erro ao reiniciar pasta: ' + e.message);
+  }
+}
+
 // Envia o link do painel por e-mail pra cada pessoa que tem e-mail preenchido
 // na planilha-índice e ainda não recebeu o e-mail neste ciclo.
 //
@@ -292,7 +344,7 @@ function enviarPaineisPorEmail() {
   if (ui) {
     var confirmacao = ui.alert(
       'Enviar painéis por e-mail?',
-      'Vou varrer todas as abas de coordenação, encontrar linhas com e-mail preenchido ' +
+      'Vai varrer todas as abas de coordenação, encontrar linhas com e-mail preenchido ' +
       'que ainda não foram enviadas, e mandar o link do painel pra cada uma. ' +
       'Linhas com data em "Enviado em" são puladas.',
       ui.ButtonSet.YES_NO
@@ -358,8 +410,8 @@ function enviarPaineisPorEmail() {
               'Olá, ' + nome + '!\n\n' +
               'Segue o link pro seu painel de avaliação do ciclo ' + CICLO_ATUAL + ':\n\n' +
               link + '\n\n' +
-              'Qualquer dúvida, fala com sua coordenação.\n\n' +
-              'Att,\nFluxo Jr.'
+              'Qualquer dúvida, fale conosco.\n\n' +
+              '.'
           });
 
           aba.getRange(i + 1, COL_ENVIADO_EM).setValue(new Date());
@@ -389,6 +441,7 @@ function enviarPaineisPorEmail() {
     );
   }
 }
+
 
 function limparLog(){
   var spreadsheet = SpreadsheetApp.openById(ID_INDICE)
