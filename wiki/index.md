@@ -10,32 +10,26 @@ descritiva. Organizado por trilha e tipo.
 
 ## Research — Entities
 
-<!-- Pessoas, organizações, ferramentas, datasets, produtos relevantes
-     para a trilha de pesquisa/técnica. -->
-
-*(vazio — nenhuma entidade ingestionada ainda)*
+- [[impulcce]] · `entity/tool` · stub — Sistema de gestão de projetos em desenvolvimento pela CCE
+- [[cce]] · `entity/organization` · stub — Coordenação desenvolvedora do Impulcce
+- [[qab]] · `entity/organization` · stub — Coordenação de Química Alimentar e Biotecnologia; usuária do Impulcce
 
 ---
 
 ## Research — Concepts
 
-<!-- Ideias, métodos, teorias e frameworks da trilha de pesquisa/técnica. -->
-
-*(vazio)*
+- [[tipos-de-projeto-qab]] · `concept` · draft — Distinção EV/DF/MC/NC e suas implicações para acompanhamento de projetos
+- [[gestao-de-conhecimento-organizacional]] · `concept` · stub — Captura e reutilização de conhecimento entre gestões; dor central na QAB
 
 ---
 
 ## Research — Sources
 
-<!-- Uma página por fonte ingestionada na trilha de pesquisa. -->
-
-*(vazio)*
+- [[call-qab-requisitos-impulcce]] · `source/transcript` · draft — Call de levantamento de requisitos da QAB para o Impulcce (2026-06-09)
 
 ---
 
 ## Research — Comparisons
-
-<!-- Análises comparativas arquivadas da trilha de pesquisa. -->
 
 *(vazio)*
 
@@ -43,15 +37,11 @@ descritiva. Organizado por trilha e tipo.
 
 ## Research — Syntheses
 
-<!-- Ensaios e teses evolutivas da trilha de pesquisa. -->
-
 *(vazio)*
 
 ---
 
 ## Personal — Entities
-
-<!-- Pessoas, práticas, hábitos e rotinas da trilha pessoal. -->
 
 *(vazio)*
 
@@ -59,15 +49,11 @@ descritiva. Organizado por trilha e tipo.
 
 ## Personal — Concepts
 
-<!-- Modelos psicológicos, ideias de desenvolvimento pessoal. -->
-
 *(vazio)*
 
 ---
 
 ## Personal — Sources
-
-<!-- Entradas de diário, notas de podcast, capítulos de livro (trilha pessoal). -->
 
 *(vazio)*
 
@@ -75,14 +61,10 @@ descritiva. Organizado por trilha e tipo.
 
 ## Personal — Reflections
 
-<!-- Reflexões arquivadas de consultas pessoais. -->
-
 *(vazio)*
 
 ---
 
 ## Personal — Syntheses
-
-<!-- Auto-modelo evolutivo, padrões ao longo do tempo. -->
 
 *(vazio)*
