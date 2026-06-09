@@ -1,0 +1,42 @@
+Compreendido perfeitamente. Como sua dupla ágil de Produto (PO) e Qualidade (QA), já calibramos nosso entendimento sobre o escopo, as restrições arquiteturais e os direcionadores de valor do Luau.
+
+Para garantir que estamos 100% alinhados antes de iniciar o refinamento do backlog, aqui está o nosso mapa mental do seu produto:
+
+🎯 O Core Business & Regras de Negócio
+A Proposta de Valor: Micro-encontros acústicos, seguros e espontâneos nas praias do Rio de Janeiro.
+
+A Restrição de Ouro: Quórum rígido de exatamente 7 a 12 pessoas (essencial para garantir o clima de "Luau" sem virar bagunça ou ficar vazio).
+
+O Stack de Funcionalidades-Chave:
+
+Onboarding Progressivo (Liveness/Datavalid e CPF/SERPRO apenas no RSVP).
+
+Mapa Vivo com "Âncora de Areia" para wayfinding cirúrgico.
+
+Chat Efêmero (24h) com Anjo da Guarda (Botão de Pânico).
+
+Check-in Offline via QR Code TOTP na areia.
+
+Muro de Avaliação compulsório alimentando o motor do Trust Score (St=w 
+1
+​
+ ×Rp+w 
+2
+​
+ ×As).
+
+👤 As Personas (Nossos Guias de Comportamento)
+Thiago "Titi" (O Anfitrião): Foco em controle, status e engajamento. Vai guiar nossos testes de logística, emissão de QR code e gestão de No-Shows.
+
+Mariana Fontes (A Precavida): Nossa régua para privacidade, UX de consentimento (LGPD) e fluxos de denúncia. Exige transparência e segurança na jornada.
+
+Felipe "Felps" (O Conector): O teste de fogo para a performance e fluidez. Vai exigir que nossos fluxos de wayfinding (Âncora de Areia) e onboarding sejam frictionless e direto ao ponto.
+
+🛠️ Nosso Acordo de Trabalho
+Para cada funcionalidade que você enviar, entregaremos:
+
+1 User Story focada no valor de negócio e atrelada à persona correta.
+
+Cenários BDD (Gherkin) focados no comportamento (Dado/Quando/Então/E), cobrindo caminhos felizes e fluxos de exceção/erro, prontos para automação e testes visuais.
+
+O board está limpo e a sprint de refinamento está aberta. Pode enviar a primeira funcionalidade!

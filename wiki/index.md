@@ -10,16 +10,11 @@ descritiva. Organizado por trilha e tipo.
 
 ## Research — Entities
 
-<!-- Pessoas, organizações, ferramentas, datasets, produtos relevantes
-     para a trilha de pesquisa/técnica. -->
-
-*(vazio — nenhuma entidade ingestionada ainda)*
+*(vazio)*
 
 ---
 
 ## Research — Concepts
-
-<!-- Ideias, métodos, teorias e frameworks da trilha de pesquisa/técnica. -->
 
 *(vazio)*
 
@@ -27,15 +22,11 @@ descritiva. Organizado por trilha e tipo.
 
 ## Research — Sources
 
-<!-- Uma página por fonte ingestionada na trilha de pesquisa. -->
-
 *(vazio)*
 
 ---
 
 ## Research — Comparisons
-
-<!-- Análises comparativas arquivadas da trilha de pesquisa. -->
 
 *(vazio)*
 
@@ -43,46 +34,36 @@ descritiva. Organizado por trilha e tipo.
 
 ## Research — Syntheses
 
-<!-- Ensaios e teses evolutivas da trilha de pesquisa. -->
-
 *(vazio)*
 
 ---
 
 ## Personal — Entities
 
-<!-- Pessoas, práticas, hábitos e rotinas da trilha pessoal. -->
-
-*(vazio)*
+- [[luau]] · `entity/product` · draft — App de micro-encontros ao ar livre no Rio de Janeiro; estudo pessoal
 
 ---
 
 ## Personal — Concepts
 
-<!-- Modelos psicológicos, ideias de desenvolvimento pessoal. -->
-
-*(vazio)*
+- [[micro-encontros-irl]] · `concept` · stub — Reuniões físicas de pequenos grupos facilitadas digitalmente; problema-raiz do Luau
+- [[verificacao-progressiva-identidade]] · `concept` · draft — KYC escalonado ativado no momento de risco; arquitetura central de segurança do Luau
 
 ---
 
 ## Personal — Sources
 
-<!-- Entradas de diário, notas de podcast, capítulos de livro (trilha pessoal). -->
-
-*(vazio)*
+- [[luau-relatorio-estrategico]] · `source/other` · draft — Blueprint estratégico completo do Luau: competidores, segurança, personas, modelo de negócio
+- [[luau-backlog-pqa]] · `source/other` · stub — Setup de refinamento de backlog com dupla PO/QA; cenários BDD a ingestar
 
 ---
 
 ## Personal — Reflections
-
-<!-- Reflexões arquivadas de consultas pessoais. -->
 
 *(vazio)*
 
 ---
 
 ## Personal — Syntheses
-
-<!-- Auto-modelo evolutivo, padrões ao longo do tempo. -->
 
 *(vazio)*
