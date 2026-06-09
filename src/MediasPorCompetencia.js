@@ -25,7 +25,10 @@ function calcularPainelDaPessoa(nome, dadosDoFormulario, dados) {
       return c.indexOf(alvo) !== -1 || alvo.indexOf(c) !== -1;
     }).map(function(c) { return dados[c].nome; });
 
-    log('AVISO: pessoa "' + nome + '" não encontrada no Cadastro — pulando.', 'WARN');
+    var dica = ambiguidades.length
+      ? ' Candidatas no Cadastro: ' + ambiguidades.join(', ') + '.'
+      : '';
+    log('AVISO: pessoa "' + nome + '" não encontrada no Cadastro — pulando.' + dica, 'WARN');
     return null;
   }
 

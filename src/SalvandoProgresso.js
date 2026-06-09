@@ -113,12 +113,14 @@ function validarConsistencia(){
   var nomesDoCadastroNormalizados = Object.keys(dados)
   var nomesDoFormNormalizados = Object.keys(dadosDoFormulario.indiceDeNotas)
 
+  // Usa o mesmo matching do pipeline real (encontrarChaveFuzzy) pra não reportar
+  // como "fora de sincronia" pessoas que o sistema casa depois via fuzzy.
   var somenteNoForm = nomesDoFormNormalizados.filter(function(nome){
-    return nomesDoCadastroNormalizados.indexOf(nome) === -1
+    return !encontrarChaveFuzzy(nome, dados)
   })
 
   var somenteNoCadastro = nomesDoCadastroNormalizados.filter(function(nome){
-    return nomesDoFormNormalizados.indexOf(nome) === -1;
+    return !encontrarChaveFuzzy(nome, dadosDoFormulario.indiceDeNotas)
   })
 
   var linhasDoRelatorio = ['=== Validação de Consistência ===']
